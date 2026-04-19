@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Report History — SafeGuard</title>
+  <meta name="description" content="View your past safety reports and SOS events with live status tracking." />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .history-page { max-width: 960px; margin: 0 auto; padding: 2rem; }
+
+    /* Filter/Search bar */
+    .history-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+    .search-box {
+      flex: 1;
+      min-width: 200px;
+      position: relative;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 10px 16px 10px 40px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.9rem;
+      outline: none;
+      transition: var(--transition);
+    }
+    .search-box input:focus { border-color: var(--accent-blue); }
+    .search-box .search-icon {
+      position: absolute;
+      left: 14px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .filter-pill {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .filter-pill.active { background: var(--bg-card2); color: var(--text-primary); border-color: var(--border-light); }
+    .filter-pill.active.all { color: var(--accent-blue); border-color: var(--accent-blue); }
+    .filter-pill.active.pending { color: var(--accent-yellow); border-color: var(--accent-yellow); }
+    .filter-pill.active.resolved { color: var(--accent-green); border-color: var(--accent-green); }
+    .filter-pill.active.sos { color: var(--accent-red); border-color: var(--accent-red); }
+
+    /* Timeline / List */
+    .report-list { display: flex; flex-direction: column; gap: 1rem; }
+
+    .report-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 1rem;
+      align-items: start;
+      transition: var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+    .report-card::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      border-radius: 2px 0 0 2px;
+    }
+    .report-card.pending::before { background: var(--accent-yellow); }
+    .report-card.resolved::before { background: var(--accent-green); }
+    .report-card.progress::before { background: var(--accent-blue); }
+    .report-card.sos::before { background: var(--accent-red); }
+    .report-card:hover { border-color: var(--border-light); transform: translateX(4px); }
+
+    .report-icon {
+      width: 44px; height: 44px;
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+    .report-icon.sos { background: rgba(239,68,68,0.15); }
+    .report-icon.incident { background: rgba(139,92,246,0.15); }
+    .report-icon.harassment { background: rgba(249,115,22,0.15); }
+    .report-icon.theft { background: rgba(234,179,8,0.15); }
+    .report-icon.accident { background: rgba(59,130,246,0.15); }
+
+    .report-id { font-size: 0.72rem; color: var(--text-muted); font-family: monospace; margin-bottom: 4px; }
+    .report-title { font-size: 0.95rem; font-weight: 700; margin-bottom: 4px; }
+    .report-meta { font-size: 0.78rem; color: var(--text-secondary); display: flex; flex-wrap: wrap; gap: 10px; }
+    .report-meta span { display: flex; align-items: center; gap: 4px; }
+
+    .report-actions { display: flex; gap: 6px; flex-direction: column; align-items: flex-end; }
+
+    .expand-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .expand-btn:hover { border-color: var(--border-light); color: var(--text-primary); }
+
+    .report-detail {
+      display: none;
+      grid-column: 1 / -1;
+      background: var(--bg-card2);
+      border-radius: var(--radius);
+      padding: 1rem;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      margin-top: 0.5rem;
+      animation: slideDown 0.3s ease;
+    }
+    .report-detail.open { display: block; }
+    @keyframes slideDown { from{opacity:0;transform:translateY(-8px);} to{opacity:1;transform:translateY(0);} }
+
+    /* Timeline dots on left */
+    .timeline-dot {
+      display: none; /* shown on wide screens only via special layout */
+    }
+
+    /* Stats row */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    @media(max-width:640px){ .stats-row { grid-template-columns: repeat(2,1fr); } }
+    .stat-card-sm {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      text-align: center;
+    }
+    .stat-card-sm .snum {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .stat-card-sm .slabel {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 4rem 2rem;
+      color: var(--text-muted);
+      display: none;
+    }
+    .empty-state.show { display: block; }
+    .empty-icon { font-size: 3rem; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <a href="index.html" class="navbar-brand">
+      <div class="brand-icon">🛡️</div>
+      Safe<span>Guard</span>
+    </a>
+    <ul class="navbar-links">
+      <li><a href="index.html" id="nav-home">🏠 Home</a></li>
+      <li><a href="sos.html" class="nav-sos-btn" id="nav-sos">🚨 SOS</a></li>
+      <li><a href="map.html" id="nav-map">🗺️ Safety Map</a></li>
+      <li><a href="report.html" id="nav-report">📋 Report</a></li>
+      <li><a href="history.html" class="active" id="nav-history">📂 History</a></li>
+    </ul>
+  </nav>
+
+  <div class="page-wrapper">
+    <div class="history-page">
+
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:2rem;">
+        <div>
+          <h1 class="section-title">📂 Report History</h1>
+          <p class="section-subtitle">Track all your SOS events and incident reports.</p>
+        </div>
+        <button class="btn btn-outline" onclick="clearHistory()" id="clear-history-btn" style="font-size:0.8rem;">🗑️ Clear All</button>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-row" id="stats-row">
+        <div class="stat-card-sm">
+          <div class="snum text-blue" id="stat-total">0</div>
+          <div class="slabel">Total Events</div>
+        </div>
+        <div class="stat-card-sm">
+          <div class="snum text-yellow" id="stat-pending">0</div>
+          <div class="slabel">Pending</div>
+        </div>
+        <div class="stat-card-sm">
+          <div class="snum text-green" id="stat-resolved">0</div>
+          <div class="slabel">Resolved</div>
+        </div>
+        <div class="stat-card-sm">
+          <div class="snum text-red" id="stat-sos">0</div>
+          <div class="slabel">SOS Events</div>
+        </div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="history-bar">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="history-search" placeholder="Search reports..." oninput="filterHistory()" />
+        </div>
+        <button class="filter-pill active all" id="filter-all" onclick="setFilter('all', this)">All</button>
+        <button class="filter-pill" id="filter-pending" onclick="setFilter('Pending', this)">⏳ Pending</button>
+        <button class="filter-pill" id="filter-resolved" onclick="setFilter('Resolved', this)">✅ Resolved</button>
+        <button class="filter-pill" id="filter-sos" onclick="setFilter('SOS', this)">🚨 SOS</button>
+      </div>
+
+      <!-- Report List -->
+      <div class="report-list" id="report-list"></div>
+
+      <!-- Empty State -->
+      <div class="empty-state" id="empty-state">
+        <div class="empty-icon">📂</div>
+        <div style="font-size:1.1rem;font-weight:700;margin-bottom:8px;color:var(--text-secondary);">No reports found</div>
+        <div style="font-size:0.85rem;margin-bottom:1.5rem;">Start by filing an incident report or activating SOS.</div>
+        <div style="display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap;">
+          <a href="sos.html" class="btn btn-danger">🚨 Activate SOS</a>
+          <a href="report.html" class="btn btn-outline">📋 File Report</a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="toast-container" aria-live="polite"></div>
+
+  <script src="js/main.js"></script>
+  <script src="js/history.js"></script>
+</body>
+</html>

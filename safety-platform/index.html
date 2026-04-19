@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SafeGuard — Integrated Safety Platform for Citizens</title>
+  <meta name="description" content="A smart safety platform for citizens with SOS alerts, incident reporting, real-time safety maps, and emergency contacts." />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    /* ---- HOME SPECIFIC ---- */
+    .hero {
+      min-height: calc(100vh - 64px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      padding: 2rem;
+      text-align: center;
+    }
+
+    /* animated background grid */
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(59,130,246,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(59,130,246,0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      animation: gridMove 20s linear infinite;
+    }
+    @keyframes gridMove { from { transform: translateY(0); } to { transform: translateY(48px); } }
+
+    /* radial glow center */
+    .hero::after {
+      content: '';
+      position: absolute;
+      top: 40%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(239,68,68,0.08) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-content { position: relative; z-index: 1; max-width: 700px; }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(239,68,68,0.1);
+      border: 1px solid rgba(239,68,68,0.3);
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--accent-red);
+      margin-bottom: 1.5rem;
+      animation: fadeSlideUp 0.6s ease both;
+    }
+    .hero-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-red); animation: pulse-dot 1.5s infinite; }
+    @keyframes pulse-dot { 0%,100%{opacity:1;transform:scale(1);} 50%{opacity:0.5;transform:scale(1.5);} }
+
+    .hero-title {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: clamp(2.5rem, 6vw, 4.5rem);
+      font-weight: 700;
+      line-height: 1.1;
+      margin-bottom: 1rem;
+      animation: fadeSlideUp 0.6s ease 0.1s both;
+    }
+    .hero-title .highlight {
+      background: linear-gradient(135deg, var(--accent-red), #f97316);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero-subtitle {
+      font-size: 1.1rem;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      margin-bottom: 2.5rem;
+      animation: fadeSlideUp 0.6s ease 0.2s both;
+    }
+
+    @keyframes fadeSlideUp { from { opacity:0; transform:translateY(24px); } to { opacity:1; transform:translateY(0); } }
+
+    /* --- BIG SOS BUTTON --- */
+    .sos-wrapper {
+      position: relative;
+      display: inline-block;
+      animation: fadeSlideUp 0.6s ease 0.3s both;
+      margin-bottom: 2.5rem;
+    }
+    .sos-ring {
+      position: absolute;
+      top: 50%; left: 50%;
+      border-radius: 50%;
+      border: 2px solid rgba(239,68,68,0.3);
+      transform: translate(-50%, -50%);
+      animation: sosRipple 2.5s ease-out infinite;
+    }
+    .sos-ring:nth-child(2) { animation-delay: 0.8s; }
+    .sos-ring:nth-child(3) { animation-delay: 1.6s; }
+    @keyframes sosRipple {
+      0% { width: 140px; height: 140px; opacity: 0.8; }
+      100% { width: 260px; height: 260px; opacity: 0; }
+    }
+    .sos-btn-main {
+      position: relative;
+      z-index: 1;
+      width: 140px; height: 140px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #ef4444, #b91c1c);
+      border: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      box-shadow:
+        0 0 0 6px rgba(239,68,68,0.15),
+        0 0 40px rgba(239,68,68,0.5),
+        0 20px 60px rgba(239,68,68,0.4);
+      transition: all 0.2s ease;
+    }
+    .sos-btn-main:hover {
+      transform: scale(1.06);
+      box-shadow:
+        0 0 0 8px rgba(239,68,68,0.2),
+        0 0 60px rgba(239,68,68,0.7),
+        0 30px 80px rgba(239,68,68,0.5);
+    }
+    .sos-btn-main:active { transform: scale(0.97); }
+    .sos-btn-main .sos-sub { font-size: 0.6rem; font-weight: 400; letter-spacing: 1px; opacity: 0.85; margin-top: 2px; }
+
+    /* --- FEATURE CARDS --- */
+    .features-section {
+      padding: 4rem 2rem;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.25rem;
+      margin-top: 2rem;
+    }
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      transition: var(--transition);
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+      display: block;
+    }
+    .feature-card:hover {
+      border-color: var(--border-light);
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+    }
+    .feature-icon {
+      width: 52px; height: 52px;
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem;
+      margin-bottom: 1rem;
+    }
+    .feature-title { font-size: 1rem; font-weight: 700; margin-bottom: 0.4rem; }
+    .feature-desc { font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6; }
+    .feature-arrow { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.75rem; transition: var(--transition); }
+    .feature-card:hover .feature-arrow { color: var(--accent-blue); transform: translateX(4px); }
+
+    /* --- STATS BAR --- */
+    .stats-bar {
+      display: flex;
+      gap: 2rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      padding: 2rem;
+      background: var(--bg-card);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .stat-item { text-align: center; }
+    .stat-num {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--accent-red);
+      line-height: 1;
+    }
+    .stat-label { font-size: 0.78rem; color: var(--text-secondary); margin-top: 4px; }
+
+    /* --- EMERGENCY CONTACTS SECTION --- */
+    .contacts-section {
+      padding: 3rem 2rem;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .contacts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+    .contact-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      text-align: center;
+      transition: var(--transition);
+    }
+    .contact-card:hover { transform: translateY(-3px); }
+    .contact-number {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--accent-red);
+      margin: 0.5rem 0;
+    }
+    .contact-name { font-size: 0.85rem; font-weight: 600; color: var(--text-primary); }
+    .contact-desc { font-size: 0.78rem; color: var(--text-secondary); margin-top: 4px; }
+    .call-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 1rem;
+      padding: 8px 20px;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: white;
+      border-radius: 999px;
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 700;
+      transition: var(--transition);
+      box-shadow: 0 4px 14px rgba(34,197,94,0.3);
+    }
+    .call-btn:hover { transform: scale(1.05); box-shadow: 0 6px 20px rgba(34,197,94,0.5); }
+
+    /* --- FOOTER --- */
+    .footer {
+      border-top: 1px solid var(--border);
+      padding: 2rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+    }
+    .footer span { color: var(--accent-red); }
+  </style>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav class="navbar" role="navigation" aria-label="Main navigation">
+    <a href="index.html" class="navbar-brand">
+      <div class="brand-icon">🛡️</div>
+      Safe<span>Guard</span>
+    </a>
+    <ul class="navbar-links">
+      <li><a href="index.html" class="active" id="nav-home">🏠 Home</a></li>
+      <li><a href="sos.html" class="nav-sos-btn" id="nav-sos">🚨 SOS</a></li>
+      <li><a href="map.html" id="nav-map">🗺️ Safety Map</a></li>
+      <li><a href="report.html" id="nav-report">📋 Report</a></li>
+      <li><a href="history.html" id="nav-history">📂 History</a></li>
+    </ul>
+  </nav>
+
+  <div class="page-wrapper">
+
+    <!-- HERO -->
+    <section class="hero" aria-label="Emergency SOS">
+      <div class="hero-content">
+        <div class="hero-badge">
+          <span class="dot"></span>
+          System Active — Protection Enabled
+        </div>
+        <h1 class="hero-title">Your Safety.<br/><span class="highlight">One Tap Away.</span></h1>
+        <p class="hero-subtitle">
+          SafeGuard is an integrated safety platform providing instant SOS alerts,
+          real-time location sharing, incident reporting, and a smart safety map —
+          all built to protect citizens in critical moments.
+        </p>
+
+        <!-- BIG SOS BUTTON -->
+        <div class="sos-wrapper">
+          <div class="sos-ring"></div>
+          <div class="sos-ring"></div>
+          <div class="sos-ring"></div>
+          <button class="sos-btn-main" id="home-sos-btn" onclick="activateSOS()" aria-label="Activate SOS Emergency Alert">
+            SOS
+            <span class="sos-sub">PRESS &amp; HOLD</span>
+          </button>
+        </div>
+
+        <p class="text-muted" style="font-size:0.85rem; animation: fadeSlideUp 0.6s ease 0.4s both;">
+          Tap to activate emergency protocol — select severity and alert contacts instantly.
+        </p>
+      </div>
+    </section>
+
+    <!-- STATS -->
+    <div class="stats-bar" role="complementary" aria-label="Platform statistics">
+      <div class="stat-item">
+        <div class="stat-num">3</div>
+        <div class="stat-label">Emergency Levels</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">24/7</div>
+        <div class="stat-label">Platform Active</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">5s</div>
+        <div class="stat-label">Alert Delay</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">100%</div>
+        <div class="stat-label">Free to Use</div>
+      </div>
+    </div>
+
+    <!-- FEATURES -->
+    <section class="features-section" aria-label="Platform features">
+      <h2 class="section-title">🔐 Platform Features</h2>
+      <p class="section-subtitle">Everything you need for personal safety — all in one place.</p>
+      <div class="features-grid">
+        <a href="sos.html" class="feature-card" id="feat-sos">
+          <div class="feature-icon" style="background:rgba(239,68,68,0.15);">🚨</div>
+          <div class="feature-title">Smart SOS System</div>
+          <div class="feature-desc">One-tap SOS with emergency level selection, countdown timer, siren, and auto location detection.</div>
+          <div class="feature-arrow">Activate now →</div>
+        </a>
+        <a href="map.html" class="feature-card" id="feat-map">
+          <div class="feature-icon" style="background:rgba(59,130,246,0.15);">🗺️</div>
+          <div class="feature-title">Smart Safety Map</div>
+          <div class="feature-desc">Visualize unsafe zones, safe zones, nearby police stations, hospitals, and your safety radius.</div>
+          <div class="feature-arrow">View map →</div>
+        </a>
+        <a href="report.html" class="feature-card" id="feat-report">
+          <div class="feature-icon" style="background:rgba(139,92,246,0.15);">📋</div>
+          <div class="feature-title">Incident Reporting</div>
+          <div class="feature-desc">Report incidents anonymously or with identity. Upload evidence and track submission status.</div>
+          <div class="feature-arrow">File a report →</div>
+        </a>
+        <a href="history.html" class="feature-card" id="feat-history">
+          <div class="feature-icon" style="background:rgba(34,197,94,0.15);">📂</div>
+          <div class="feature-title">Report History</div>
+          <div class="feature-desc">Track all your past reports and SOS events with status updates — Pending, Resolved, or In Progress.</div>
+          <div class="feature-arrow">View history →</div>
+        </a>
+        <div class="feature-card" id="feat-camera">
+          <div class="feature-icon" style="background:rgba(249,115,22,0.15);">📷</div>
+          <div class="feature-title">Auto Camera (HIGH)</div>
+          <div class="feature-desc">On HIGH emergency, camera activates automatically to record evidence. Works directly in browser.</div>
+          <div class="feature-arrow">Enabled on SOS →</div>
+        </div>
+        <div class="feature-card" id="feat-contacts">
+          <div class="feature-icon" style="background:rgba(6,182,212,0.15);">📞</div>
+          <div class="feature-title">Emergency Contacts</div>
+          <div class="feature-desc">Instant access to Police (100), Ambulance (102), Women Helpline (1091), and more.</div>
+          <div class="feature-arrow" style="color:var(--accent-cyan);">Scroll down →</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EMERGENCY CONTACTS -->
+    <section class="contacts-section" aria-label="Emergency contact numbers">
+      <h2 class="section-title">📞 Emergency Contacts</h2>
+      <p class="section-subtitle">Direct-call emergency services — tap to call instantly.</p>
+      <div class="contacts-grid">
+        <div class="contact-card">
+          <div style="font-size:2rem;">🚔</div>
+          <div class="contact-number">100</div>
+          <div class="contact-name">Police</div>
+          <div class="contact-desc">Law enforcement & crime reporting</div>
+          <a href="tel:100" class="call-btn" id="call-police">📞 Call Now</a>
+        </div>
+        <div class="contact-card">
+          <div style="font-size:2rem;">🚑</div>
+          <div class="contact-number">102</div>
+          <div class="contact-name">Ambulance</div>
+          <div class="contact-desc">Medical emergency services</div>
+          <a href="tel:102" class="call-btn" id="call-ambulance">📞 Call Now</a>
+        </div>
+        <div class="contact-card">
+          <div style="font-size:2rem;">🚒</div>
+          <div class="contact-number">101</div>
+          <div class="contact-name">Fire Brigade</div>
+          <div class="contact-desc">Fire & rescue operations</div>
+          <a href="tel:101" class="call-btn" id="call-fire">📞 Call Now</a>
+        </div>
+        <div class="contact-card">
+          <div style="font-size:2rem;">👩</div>
+          <div class="contact-number">1091</div>
+          <div class="contact-name">Women Helpline</div>
+          <div class="contact-desc">Distress calls by women</div>
+          <a href="tel:1091" class="call-btn" id="call-women">📞 Call Now</a>
+        </div>
+        <div class="contact-card">
+          <div style="font-size:2rem;">🆘</div>
+          <div class="contact-number">112</div>
+          <div class="contact-name">National Emergency</div>
+          <div class="contact-desc">Single number for all emergencies</div>
+          <a href="tel:112" class="call-btn" id="call-national">📞 Call Now</a>
+        </div>
+        <div class="contact-card">
+          <div style="font-size:2rem;">🧒</div>
+          <div class="contact-number">1098</div>
+          <div class="contact-name">Child Helpline</div>
+          <div class="contact-desc">Children in distress or danger</div>
+          <a href="tel:1098" class="call-btn" id="call-child">📞 Call Now</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section style="padding: 3rem 2rem; max-width: 1100px; margin: 0 auto;" aria-label="How it works">
+      <h2 class="section-title">⚡ How It Works</h2>
+      <p class="section-subtitle">Four simple steps to activate your safety net.</p>
+      <div class="grid-2" style="margin-top:1.5rem;">
+        <div class="card flex gap-2 items-center">
+          <div style="width:40px;height:40px;min-width:40px;border-radius:50%;background:rgba(239,68,68,0.15);color:var(--accent-red);display:flex;align-items:center;justify-content:center;font-weight:700;">1</div>
+          <div>
+            <div style="font-weight:700;margin-bottom:4px;">Press SOS</div>
+            <div class="text-muted" style="font-size:0.85rem;">Tap the big SOS button on the home screen or nav bar.</div>
+          </div>
+        </div>
+        <div class="card flex gap-2 items-center">
+          <div style="width:40px;height:40px;min-width:40px;border-radius:50%;background:rgba(249,115,22,0.15);color:var(--accent-orange);display:flex;align-items:center;justify-content:center;font-weight:700;">2</div>
+          <div>
+            <div style="font-weight:700;margin-bottom:4px;">Choose Level</div>
+            <div class="text-muted" style="font-size:0.85rem;">Select Low, Medium, or High emergency severity.</div>
+          </div>
+        </div>
+        <div class="card flex gap-2 items-center">
+          <div style="width:40px;height:40px;min-width:40px;border-radius:50%;background:rgba(234,179,8,0.15);color:var(--accent-yellow);display:flex;align-items:center;justify-content:center;font-weight:700;">3</div>
+          <div>
+            <div style="font-weight:700;margin-bottom:4px;">5-Second Countdown</div>
+            <div class="text-muted" style="font-size:0.85rem;">You have 5 seconds to cancel. Then the alert activates automatically.</div>
+          </div>
+        </div>
+        <div class="card flex gap-2 items-center">
+          <div style="width:40px;height:40px;min-width:40px;border-radius:50%;background:rgba(34,197,94,0.15);color:var(--accent-green);display:flex;align-items:center;justify-content:center;font-weight:700;">4</div>
+          <div>
+            <div style="font-weight:700;margin-bottom:4px;">Alert Sent</div>
+            <div class="text-muted" style="font-size:0.85rem;">Location, siren, and notification sent to emergency contacts instantly.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer" role="contentinfo">
+      <p>🛡️ SafeGuard — Integrated Safety Platform for Citizens</p>
+      <p style="margin-top:6px;">Built with <span>❤️</span> for public safety &middot; Always call <strong>112</strong> for real emergencies</p>
+    </footer>
+
+  </div><!-- end page-wrapper -->
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <script src="js/main.js"></script>
+  <script>
+    function activateSOS() {
+      window.location.href = 'sos.html';
+    }
+
+    // Animate stats counter
+    document.querySelectorAll('.stat-num').forEach(el => {
+      if (!isNaN(el.textContent)) {
+        const target = parseInt(el.textContent);
+        let count = 0;
+        const timer = setInterval(() => {
+          count += Math.ceil(target / 30);
+          if (count >= target) { el.textContent = target; clearInterval(timer); }
+          else el.textContent = count;
+        }, 40);
+      }
+    });
+  </script>
+</body>
+</html>

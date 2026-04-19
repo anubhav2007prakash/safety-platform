@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Report Incident — SafeGuard</title>
+  <meta name="description" content="Anonymously report safety incidents with image upload and real-time submission tracking." />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .report-page {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+
+    .report-layout {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 1.5rem;
+      align-items: start;
+    }
+    @media(max-width:800px){ .report-layout { grid-template-columns: 1fr; } }
+
+    /* Anon toggle */
+    .anon-toggle {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--bg-card2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: var(--transition);
+      margin-bottom: 1.25rem;
+    }
+    .anon-toggle:hover { border-color: var(--border-light); }
+    .anon-toggle.checked { border-color: rgba(139,92,246,0.5); background: rgba(139,92,246,0.07); }
+    .toggle-switch {
+      width: 44px; height: 24px;
+      background: var(--border-light);
+      border-radius: 999px;
+      position: relative;
+      transition: background 0.3s;
+      flex-shrink: 0;
+    }
+    .toggle-switch::after {
+      content: '';
+      position: absolute;
+      top: 2px; left: 2px;
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: white;
+      transition: transform 0.3s;
+    }
+    .toggle-switch.on { background: var(--accent-purple); }
+    .toggle-switch.on::after { transform: translateX(20px); }
+    .toggle-label { flex: 1; }
+    .toggle-label strong { font-size: 0.9rem; }
+    .toggle-label small { display: block; font-size: 0.78rem; color: var(--text-muted); }
+
+    /* Incident type grid */
+    .incident-type-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.6rem;
+      margin-bottom: 1.25rem;
+    }
+    @media(max-width:500px){ .incident-type-grid { grid-template-columns: repeat(2,1fr); } }
+    .incident-type-btn {
+      background: var(--bg-card2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: var(--transition);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .incident-type-btn:hover { border-color: var(--border-light); color: var(--text-primary); }
+    .incident-type-btn.selected { border-color: var(--accent-purple); background: rgba(139,92,246,0.1); color: var(--accent-purple); }
+    .incident-type-btn .type-icon { font-size: 1.4rem; display: block; margin-bottom: 4px; }
+
+    /* Image upload zone */
+    .upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: var(--transition);
+      position: relative;
+    }
+    .upload-zone:hover { border-color: var(--accent-blue); background: rgba(59,130,246,0.05); }
+    .upload-zone.drag-over { border-color: var(--accent-purple); background: rgba(139,92,246,0.08); }
+    .upload-zone input[type="file"] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer;
+    }
+    .upload-icon { font-size: 2rem; margin-bottom: 8px; }
+    .upload-text { font-size: 0.85rem; color: var(--text-secondary); }
+    .upload-preview {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .upload-thumb {
+      aspect-ratio: 1;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
+
+    /* Severity meter */
+    .severity-slider input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-red);
+      cursor: pointer;
+    }
+    .severity-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Submit button animating */
+    .submit-btn {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, var(--accent-purple), #6d28d9);
+      color: white;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      margin-top: 1.5rem;
+    }
+    .submit-btn:hover { box-shadow: 0 0 25px rgba(139,92,246,0.5); transform: translateY(-2px); }
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    /* Success state */
+    .success-card {
+      display: none;
+      text-align: center;
+      padding: 3rem 2rem;
+      animation: fadeIn 0.5s ease;
+    }
+    .success-card.show { display: block; }
+    .success-check {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      background: rgba(34,197,94,0.15);
+      border: 2px solid var(--accent-green);
+      margin: 0 auto 1.5rem;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem;
+      animation: successPop 0.5s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    @keyframes successPop { from{transform:scale(0.5);opacity:0;} to{transform:scale(1);opacity:1;} }
+    @keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
+
+    /* Sidebar cards */
+    .tip-card { margin-bottom: 1rem; }
+    .tip-card .tip-header { font-size: 0.85rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.75rem; }
+    .tip-item { display: flex; gap: 8px; align-items: flex-start; font-size: 0.8rem; color: var(--text-secondary); padding: 4px 0; }
+    .tip-item::before { content: '→'; color: var(--accent-purple); flex-shrink: 0; }
+
+    .report-id-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(139,92,246,0.1);
+      border: 1px solid rgba(139,92,246,0.3);
+      color: var(--accent-purple);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <a href="index.html" class="navbar-brand">
+      <div class="brand-icon">🛡️</div>
+      Safe<span>Guard</span>
+    </a>
+    <ul class="navbar-links">
+      <li><a href="index.html" id="nav-home">🏠 Home</a></li>
+      <li><a href="sos.html" class="nav-sos-btn" id="nav-sos">🚨 SOS</a></li>
+      <li><a href="map.html" id="nav-map">🗺️ Safety Map</a></li>
+      <li><a href="report.html" class="active" id="nav-report">📋 Report</a></li>
+      <li><a href="history.html" id="nav-history">📂 History</a></li>
+    </ul>
+  </nav>
+
+  <div class="page-wrapper">
+    <div class="report-page">
+
+      <div style="margin-bottom:2rem;">
+        <h1 class="section-title">📋 Report an Incident</h1>
+        <p class="section-subtitle">Help make your community safer by reporting incidents. You can remain 100% anonymous.</p>
+      </div>
+
+      <!-- SUCCESS STATE -->
+      <div class="success-card card" id="success-card">
+        <div class="success-check">✅</div>
+        <h2 style="font-size:1.5rem;font-weight:700;margin-bottom:0.5rem;">Report Submitted!</h2>
+        <div class="report-id-tag" id="report-id-tag">Report #LOADING</div>
+        <p style="color:var(--text-secondary);font-size:0.9rem;margin-bottom:1.5rem;max-width:400px;margin-left:auto;margin-right:auto;">
+          Your incident report has been logged. Authorities will be notified. Track status in your Report History.
+        </p>
+        <div style="display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap;">
+          <button class="btn btn-outline" onclick="resetForm()">📋 File Another Report</button>
+          <a href="history.html" class="btn btn-primary">📂 View History</a>
+        </div>
+      </div>
+
+      <!-- FORM STATE -->
+      <div id="report-form-container">
+        <div class="report-layout">
+
+          <!-- FORM -->
+          <div>
+            <!-- Anonymous Toggle -->
+            <div class="anon-toggle" id="anon-toggle" onclick="toggleAnon()">
+              <div class="toggle-switch" id="anon-switch"></div>
+              <div class="toggle-label">
+                <strong>🕵️ Anonymous Report</strong>
+                <small>Your identity will not be linked to this report</small>
+              </div>
+              <span id="anon-status-badge" class="badge badge-green" style="display:none;">Anonymous</span>
+            </div>
+
+            <!-- Reporter info (shown when not anon) -->
+            <div id="reporter-info-section">
+              <div class="grid-2">
+                <div class="form-group">
+                  <label for="reporter-name">Your Name</label>
+                  <input type="text" class="form-control" id="reporter-name" placeholder="Full name" />
+                </div>
+                <div class="form-group">
+                  <label for="reporter-contact">Contact Number</label>
+                  <input type="tel" class="form-control" id="reporter-contact" placeholder="+91 XXXXX XXXXX" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Incident Type -->
+            <div class="form-group">
+              <label>Incident Type <span style="color:var(--accent-red);">*</span></label>
+              <div class="incident-type-grid">
+                <div class="incident-type-btn" onclick="selectType(this,'Harassment')" id="type-harassment">
+                  <span class="type-icon">😡</span>Harassment
+                </div>
+                <div class="incident-type-btn" onclick="selectType(this,'Theft/Robbery')" id="type-theft">
+                  <span class="type-icon">👜</span>Theft / Robbery
+                </div>
+                <div class="incident-type-btn" onclick="selectType(this,'Physical Assault')" id="type-assault">
+                  <span class="type-icon">🤛</span>Assault
+                </div>
+                <div class="incident-type-btn" onclick="selectType(this,'Suspicious Activity')" id="type-suspicious">
+                  <span class="type-icon">🕵️</span>Suspicious
+                </div>
+                <div class="incident-type-btn" onclick="selectType(this,'Accident')" id="type-accident">
+                  <span class="type-icon">🚗</span>Accident
+                </div>
+                <div class="incident-type-btn" onclick="selectType(this,'Other')" id="type-other">
+                  <span class="type-icon">📝</span>Other
+                </div>
+              </div>
+              <input type="hidden" id="selected-incident-type" />
+            </div>
+
+            <!-- Location -->
+            <div class="form-group">
+              <label for="incident-location">Incident Location <span style="color:var(--accent-red);">*</span></label>
+              <input type="text" class="form-control" id="incident-location" placeholder="e.g. Near Railway Station, MG Road or use GPS" />
+              <button onclick="getReportLocation()" style="margin-top:6px;background:none;border:none;color:var(--accent-blue);font-size:0.8rem;cursor:pointer;padding:0;font-weight:600;">
+                📍 Use my current location
+              </button>
+            </div>
+
+            <!-- Description -->
+            <div class="form-group">
+              <label for="incident-description">Description <span style="color:var(--accent-red);">*</span></label>
+              <textarea class="form-control" id="incident-description" placeholder="Describe what happened, when it happened, and any relevant details..." style="min-height:140px;"></textarea>
+              <div style="text-align:right;font-size:0.75rem;color:var(--text-muted);margin-top:4px;">
+                <span id="char-count">0</span>/500 characters
+              </div>
+            </div>
+
+            <!-- Severity -->
+            <div class="form-group severity-slider">
+              <label>Severity Level — <span id="severity-label" style="color:var(--accent-yellow);">Moderate</span></label>
+              <input type="range" id="severity-range" min="1" max="5" value="3" oninput="updateSeverity(this.value)" />
+              <div class="severity-labels">
+                <span>Minor</span><span>Low</span><span>Moderate</span><span>High</span><span>Critical</span>
+              </div>
+            </div>
+
+            <!-- Date/Time -->
+            <div class="grid-2">
+              <div class="form-group">
+                <label for="incident-date">Date</label>
+                <input type="date" class="form-control" id="incident-date" />
+              </div>
+              <div class="form-group">
+                <label for="incident-time">Approximate Time</label>
+                <input type="time" class="form-control" id="incident-time" />
+              </div>
+            </div>
+
+            <!-- Image Upload -->
+            <div class="form-group">
+              <label>Evidence / Images (optional)</label>
+              <div class="upload-zone" id="upload-zone">
+                <input type="file" id="image-upload" accept="image/*" multiple onchange="handleImageUpload(this)" />
+                <div class="upload-icon">📷</div>
+                <div class="upload-text">
+                  <strong>Tap to upload</strong> or drag & drop<br/>
+                  <span style="font-size:0.75rem;color:var(--text-muted);">PNG, JPG, WEBP up to 5MB each</span>
+                </div>
+                <div class="upload-preview" id="upload-preview"></div>
+              </div>
+            </div>
+
+            <button class="submit-btn" id="submit-btn" onclick="submitReport()">
+              📤 Submit Incident Report
+            </button>
+          </div>
+
+          <!-- SIDEBAR -->
+          <div>
+
+            <!-- What happens next -->
+            <div class="card tip-card">
+              <div class="tip-header">📋 What Happens Next</div>
+              <div class="tip-item">Your report is logged in the database</div>
+              <div class="tip-item">A unique report ID is generated</div>
+              <div class="tip-item">Authorities are notified (simulated)</div>
+              <div class="tip-item">You can track status in History</div>
+              <div class="tip-item">Resolution updates are shown in real time</div>
+            </div>
+
+            <!-- Safety tips -->
+            <div class="card tip-card">
+              <div class="tip-header">🛡️ Safety Tips</div>
+              <div class="tip-item">Stay in well-lit, crowded areas</div>
+              <div class="tip-item">Share your location with trusted contacts</div>
+              <div class="tip-item">Keep emergency numbers saved</div>
+              <div class="tip-item">Trust your instincts — leave if unsafe</div>
+              <div class="tip-item">Call 112 for real emergencies</div>
+            </div>
+
+            <!-- Emergency quick call -->
+            <div class="card">
+              <div class="tip-header">📞 Quick Emergency Call</div>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-top:0.5rem;">
+                <a href="tel:112" class="btn btn-danger btn-full" id="quick-112">🆘 Call 112 (Emergency)</a>
+                <a href="tel:100" class="btn btn-outline btn-full" id="quick-100">🚔 Call 100 (Police)</a>
+                <a href="tel:1091" class="btn btn-outline btn-full" id="quick-1091">👩 Call 1091 (Women)</a>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="toast-container" aria-live="polite"></div>
+
+  <script src="js/main.js"></script>
+  <script src="js/report.js"></script>
+</body>
+</html>

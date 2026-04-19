@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Safety Map — SafeGuard</title>
+  <meta name="description" content="Visualize unsafe zones, safe zones, police stations and hospitals on an interactive safety map." />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    .map-page { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+
+    .map-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+    .map-filter-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: var(--transition);
+    }
+    .map-filter-btn.active { background: var(--bg-card2); color: var(--text-primary); }
+    .map-filter-btn.red.active { border-color: var(--accent-red); color: var(--accent-red); background: rgba(239,68,68,0.1); }
+    .map-filter-btn.green.active { border-color: var(--accent-green); color: var(--accent-green); background: rgba(34,197,94,0.1); }
+    .map-filter-btn.blue.active { border-color: var(--accent-blue); color: var(--accent-blue); background: rgba(59,130,246,0.1); }
+    .map-filter-btn.orange.active { border-color: var(--accent-orange); color: var(--accent-orange); background: rgba(249,115,22,0.1); }
+    .map-filter-btn.purple.active { border-color: var(--accent-purple); color: var(--accent-purple); background: rgba(139,92,246,0.1); }
+
+    #safety-map {
+      width: 100%;
+      height: 520px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .map-main-layout {
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      gap: 1rem;
+    }
+    @media(max-width:900px){ .map-main-layout { grid-template-columns: 1fr; } }
+
+    .map-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .legend-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+    }
+    .legend-title { font-size: 0.85rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 1rem; }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 0;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+    .legend-dot {
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .legend-ring {
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      border: 2px solid;
+      flex-shrink: 0;
+      opacity: 0.7;
+    }
+
+    .zone-list { list-style: none; }
+    .zone-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: var(--transition);
+      font-size: 0.82rem;
+    }
+    .zone-item:hover { background: var(--bg-card2); }
+    .zone-item-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .zone-item-name { font-weight: 600; flex: 1; }
+    .zone-item-type { font-size: 0.72rem; color: var(--text-muted); }
+
+    .safety-score-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      text-align: center;
+    }
+    .score-circle {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      margin: 0.75rem auto;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 700;
+    }
+    .score-circle.good { background: rgba(34,197,94,0.15); color: var(--accent-green); border: 2px solid var(--accent-green); }
+    .score-circle.moderate { background: rgba(234,179,8,0.15); color: var(--accent-yellow); border: 2px solid var(--accent-yellow); }
+    .score-circle.risky { background: rgba(239,68,68,0.15); color: var(--accent-red); border: 2px solid var(--accent-red); }
+
+    .locate-me-btn {
+      background: linear-gradient(135deg, var(--accent-blue), #1d4ed8);
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: flex; align-items: center; gap: 8px;
+      transition: var(--transition);
+      box-shadow: var(--glow-blue);
+      margin-left: auto;
+    }
+    .locate-me-btn:hover { transform: scale(1.04); }
+
+    .info-popup-content { font-size: 0.85rem; line-height: 1.6; }
+    .info-popup-content strong { color: #1e293b; }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <a href="index.html" class="navbar-brand">
+      <div class="brand-icon">🛡️</div>
+      Safe<span>Guard</span>
+    </a>
+    <ul class="navbar-links">
+      <li><a href="index.html" id="nav-home">🏠 Home</a></li>
+      <li><a href="sos.html" class="nav-sos-btn" id="nav-sos">🚨 SOS</a></li>
+      <li><a href="map.html" class="active" id="nav-map">🗺️ Safety Map</a></li>
+      <li><a href="report.html" id="nav-report">📋 Report</a></li>
+      <li><a href="history.html" id="nav-history">📂 History</a></li>
+    </ul>
+  </nav>
+
+  <div class="page-wrapper">
+    <div class="map-page">
+
+      <div style="margin-bottom:1.5rem;">
+        <h1 class="section-title">🗺️ Smart Safety Map</h1>
+        <p class="section-subtitle">Visualize safe zones, unsafe zones, police stations, hospitals, and your personal safety radius.</p>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="map-toolbar">
+        <button class="map-filter-btn red active" id="filter-unsafe" onclick="toggleLayer('unsafe')">🔴 Unsafe Zones</button>
+        <button class="map-filter-btn green active" id="filter-safe" onclick="toggleLayer('safe')">🟢 Safe Zones</button>
+        <button class="map-filter-btn blue active" id="filter-police" onclick="toggleLayer('police')">🚔 Police Stations</button>
+        <button class="map-filter-btn orange active" id="filter-hospital" onclick="toggleLayer('hospital')">🏥 Hospitals</button>
+        <button class="map-filter-btn purple active" id="filter-radius" onclick="toggleLayer('radius')">⭕ Safety Radius</button>
+        <button class="locate-me-btn" onclick="locateUser()" id="locate-btn">📍 My Location</button>
+      </div>
+
+      <div class="map-main-layout">
+
+        <!-- MAP -->
+        <div>
+          <div id="safety-map"></div>
+          <div style="margin-top:0.75rem;font-size:0.78rem;color:var(--text-muted);padding:0 4px;">
+            ⚠️ <strong>Note:</strong> Zone data is simulated for demonstration. Real implementation requires a live threat database.
+            Click any marker for details.
+          </div>
+        </div>
+
+        <!-- SIDEBAR -->
+        <div class="map-sidebar">
+
+          <!-- Safety Score -->
+          <div class="safety-score-card">
+            <div style="font-size:0.85rem;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;">Area Safety Score</div>
+            <div class="score-circle good" id="safety-score-circle">72</div>
+            <div id="safety-score-label" style="font-weight:700;color:var(--accent-green);font-size:0.9rem;">Relatively Safe</div>
+            <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px;">Based on simulated incident data</div>
+            <div style="margin-top:1rem;height:6px;background:var(--border);border-radius:3px;overflow:hidden;">
+              <div id="score-bar" style="height:100%;width:72%;background:linear-gradient(90deg,var(--accent-green),#86efac);border-radius:3px;transition:width 1s ease;"></div>
+            </div>
+          </div>
+
+          <!-- Legend -->
+          <div class="legend-card">
+            <div class="legend-title">📌 Map Legend</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#ef4444;"></div> Unsafe Zone</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#22c55e;"></div> Safe Zone</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#3b82f6;"></div> Police Station</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#f97316;"></div> Hospital</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#8b5cf6;"></div> Your Location</div>
+            <div class="legend-item"><div class="legend-ring" style="border-color:#ef4444;"></div> Unsafe Radius</div>
+            <div class="legend-item"><div class="legend-ring" style="border-color:#3b82f6;"></div> Safety Radius</div>
+          </div>
+
+          <!-- Nearby Points -->
+          <div class="legend-card">
+            <div class="legend-title">📍 Nearby Points</div>
+            <ul class="zone-list" id="nearby-list">
+              <li class="zone-item" onclick="flyToPoint(28.6151, 77.2087)">
+                <div class="zone-item-dot" style="background:#3b82f6;"></div>
+                <div>
+                  <div class="zone-item-name">Connaught Place PS</div>
+                  <div class="zone-item-type">Police Station • 0.2 km</div>
+                </div>
+              </li>
+              <li class="zone-item" onclick="flyToPoint(28.6131, 77.2173)">
+                <div class="zone-item-dot" style="background:#f97316;"></div>
+                <div>
+                  <div class="zone-item-name">Ram Manohar Hospital</div>
+                  <div class="zone-item-type">Hospital • 0.8 km</div>
+                </div>
+              </li>
+              <li class="zone-item" onclick="flyToPoint(28.6180, 77.2010)">
+                <div class="zone-item-dot" style="background:#22c55e;"></div>
+                <div>
+                  <div class="zone-item-name">Janpath Safe Zone</div>
+                  <div class="zone-item-type">Safe Zone • 0.5 km</div>
+                </div>
+              </li>
+              <li class="zone-item" onclick="flyToPoint(28.6095, 77.2119)">
+                <div class="zone-item-dot" style="background:#ef4444;"></div>
+                <div>
+                  <div class="zone-item-name">Dark Alley Zone</div>
+                  <div class="zone-item-type">Unsafe Zone • 0.4 km</div>
+                </div>
+              </li>
+            </ul>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/map.js"></script>
+</body>
+</html>

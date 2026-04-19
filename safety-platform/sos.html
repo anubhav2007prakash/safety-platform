@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOS Emergency — SafeGuard</title>
+  <meta name="description" content="Activate SOS emergency alert with level selection, countdown, siren, and location detection." />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    /* ---- SOS PAGE SPECIFIC ---- */
+    .sos-page {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+
+    /* === PHASE 1: LEVEL SELECTION === */
+    #phase-select { animation: fadeIn 0.4s ease; }
+
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+    .level-card {
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.75rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+    .level-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .level-card.low::before { background: radial-gradient(circle at 50% 0%, rgba(234,179,8,0.12) 0%, transparent 70%); }
+    .level-card.medium::before { background: radial-gradient(circle at 50% 0%, rgba(249,115,22,0.12) 0%, transparent 70%); }
+    .level-card.high::before { background: radial-gradient(circle at 50% 0%, rgba(239,68,68,0.15) 0%, transparent 70%); }
+    .level-card:hover::before { opacity: 1; }
+
+    .level-card:hover { transform: translateY(-4px); }
+    .level-card.low:hover { border-color: var(--accent-yellow); box-shadow: 0 8px 30px rgba(234,179,8,0.2); }
+    .level-card.medium:hover { border-color: var(--accent-orange); box-shadow: 0 8px 30px rgba(249,115,22,0.2); }
+    .level-card.high:hover { border-color: var(--accent-red); box-shadow: 0 8px 30px rgba(239,68,68,0.3); }
+
+    .level-card.selected.low { border-color: var(--accent-yellow); background: rgba(234,179,8,0.08); }
+    .level-card.selected.medium { border-color: var(--accent-orange); background: rgba(249,115,22,0.08); }
+    .level-card.selected.high { border-color: var(--accent-red); background: rgba(239,68,68,0.1); }
+
+    .level-icon { font-size: 2.5rem; margin-bottom: 0.75rem; display: block; }
+    .level-name { font-family: 'Rajdhani', sans-serif; font-size: 1.4rem; font-weight: 700; margin-bottom: 0.4rem; }
+    .level-desc { font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5; }
+    .level-features { margin-top: 0.75rem; font-size: 0.75rem; text-align: left; }
+    .level-features li { list-style: none; padding: 2px 0; color: var(--text-secondary); }
+    .level-features li::before { content: '✓ '; color: var(--accent-green); }
+
+    /* === PHASE 2: COUNTDOWN === */
+    #phase-countdown {
+      text-align: center;
+      display: none;
+      animation: fadeIn 0.4s ease;
+    }
+    .countdown-circle-wrapper {
+      position: relative;
+      width: 200px; height: 200px;
+      margin: 2rem auto;
+    }
+    .countdown-svg { width: 200px; height: 200px; transform: rotate(-90deg); }
+    .countdown-track { fill: none; stroke: var(--border); stroke-width: 8; }
+    .countdown-progress {
+      fill: none;
+      stroke-width: 8;
+      stroke-linecap: round;
+      stroke-dasharray: 565;
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset 1s linear, stroke 0.3s;
+    }
+    .countdown-num {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 5rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .countdown-label {
+      position: absolute;
+      bottom: 20px; left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .cancel-btn {
+      background: var(--bg-card2);
+      border: 2px solid var(--border-light);
+      color: var(--text-primary);
+      padding: 14px 40px;
+      border-radius: 50px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition);
+      margin-top: 1rem;
+    }
+    .cancel-btn:hover { background: rgba(239,68,68,0.1); border-color: var(--accent-red); color: var(--accent-red); }
+
+    /* === PHASE 3: ACTIVE EMERGENCY === */
+    #phase-active {
+      display: none;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .emergency-screen {
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      position: relative;
+    }
+    .emergency-screen.low { background: rgba(234,179,8,0.06); border: 1px solid rgba(234,179,8,0.3); }
+    .emergency-screen.medium { background: rgba(249,115,22,0.06); border: 1px solid rgba(249,115,22,0.3); }
+    .emergency-screen.high { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.4); }
+
+    .emergency-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+    }
+    .emergency-badge {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+    .emergency-badge.low { background: rgba(234,179,8,0.15); color: var(--accent-yellow); border: 1px solid rgba(234,179,8,0.4); }
+    .emergency-badge.medium { background: rgba(249,115,22,0.15); color: var(--accent-orange); border: 1px solid rgba(249,115,22,0.4); }
+    .emergency-badge.high { background: rgba(239,68,68,0.15); color: var(--accent-red); border: 1px solid rgba(239,68,68,0.4); }
+    .emergency-badge .blink { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: blink 1s infinite; }
+    @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0;} }
+
+    .active-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    @media(max-width:640px) { .active-grid { grid-template-columns: 1fr; } .level-grid { grid-template-columns: 1fr; } }
+
+    /* Map container */
+    #map-container {
+      height: 280px;
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--bg-card2);
+      border: 1px solid var(--border);
+      position: relative;
+    }
+    #map { width: 100%; height: 100%; }
+    .map-placeholder {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 12px; color: var(--text-secondary);
+    }
+    .map-placeholder .map-icon { font-size: 2.5rem; }
+
+    /* Alert log */
+    .alert-log {
+      background: var(--bg-card2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      height: 280px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .log-entry {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      animation: fadeSlideIn 0.4s ease;
+    }
+    @keyframes fadeSlideIn { from { opacity:0; transform:translateX(-10px); } to { opacity:1; transform:translateX(0); } }
+    .log-time { font-size: 0.72rem; color: var(--text-muted); min-width: 50px; margin-top: 1px; }
+    .log-icon { font-size: 0.9rem; min-width: 20px; }
+    .log-text { font-size: 0.82rem; color: var(--text-secondary); line-height: 1.4; }
+    .log-text strong { color: var(--text-primary); }
+
+    /* Action buttons */
+    .action-buttons {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+    .action-btn {
+      padding: 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--bg-card2);
+      color: var(--text-primary);
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: var(--transition);
+      display: flex; align-items: center; gap: 8px; justify-content: center;
+      text-decoration: none;
+    }
+    .action-btn:hover { background: var(--bg-card); transform: translateY(-2px); }
+    .action-btn.call { border-color: rgba(34,197,94,0.4); color: var(--accent-green); }
+    .action-btn.call:hover { background: rgba(34,197,94,0.1); }
+    .action-btn.email { border-color: rgba(59,130,246,0.4); color: var(--accent-blue); }
+    .action-btn.email:hover { background: rgba(59,130,246,0.1); }
+
+    /* STOP button */
+    .stop-btn {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border: 2px solid var(--accent-red);
+      border-radius: var(--radius);
+      color: var(--accent-red);
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      margin-top: 1rem;
+      letter-spacing: 1px;
+    }
+    .stop-btn:hover {
+      background: rgba(239,68,68,0.15);
+      box-shadow: var(--glow-red);
+    }
+
+    /* Camera feed */
+    #camera-section {
+      background: var(--bg-card2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    #camera-video {
+      width: 100%;
+      max-height: 200px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #000;
+    }
+    .rec-badge {
+      position: absolute;
+      top: 1rem; left: 1rem;
+      background: rgba(239,68,68,0.9);
+      color: white;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: flex; align-items: center; gap: 5px;
+    }
+    .rec-dot { width: 6px; height: 6px; border-radius: 50%; background: white; animation: blink 1s infinite; }
+
+    /* Call modal */
+    .call-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      backdrop-filter: blur(8px);
+      z-index: 3000;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+    }
+    .call-modal.active { display: flex; }
+    .call-ui {
+      background: #111827;
+      border: 1px solid var(--border-light);
+      border-radius: 24px;
+      padding: 2.5rem 2rem;
+      text-align: center;
+      width: 300px;
+      animation: modalIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .call-avatar {
+      width: 90px; height: 90px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent-green), #059669);
+      margin: 0 auto 1rem;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2.5rem;
+      box-shadow: 0 0 30px rgba(34,197,94,0.4);
+      animation: callPulse 1.5s ease-in-out infinite;
+    }
+    @keyframes callPulse { 0%,100%{box-shadow:0 0 20px rgba(34,197,94,0.4);} 50%{box-shadow:0 0 40px rgba(34,197,94,0.7);} }
+    .call-name { font-size: 1.3rem; font-weight: 700; margin-bottom: 4px; }
+    .call-status { font-size: 0.85rem; color: var(--accent-green); margin-bottom: 1.5rem; }
+    .call-waves {
+      display: flex; align-items: center; justify-content: center; gap: 4px; height: 30px; margin-bottom: 1.5rem;
+    }
+    .call-wave {
+      width: 3px;
+      background: var(--accent-green);
+      border-radius: 2px;
+      animation: waveAnim 1s ease-in-out infinite;
+    }
+    .call-wave:nth-child(1){height:10px;animation-delay:0s;}
+    .call-wave:nth-child(2){height:20px;animation-delay:0.1s;}
+    .call-wave:nth-child(3){height:28px;animation-delay:0.2s;}
+    .call-wave:nth-child(4){height:20px;animation-delay:0.3s;}
+    .call-wave:nth-child(5){height:10px;animation-delay:0.4s;}
+    @keyframes waveAnim { 0%,100%{transform:scaleY(0.5);} 50%{transform:scaleY(1.5);} }
+    .end-call-btn {
+      width: 60px; height: 60px;
+      border-radius: 50%;
+      background: var(--accent-red);
+      border: none;
+      color: white;
+      font-size: 1.5rem;
+      cursor: pointer;
+      transition: var(--transition);
+      box-shadow: 0 8px 20px rgba(239,68,68,0.5);
+    }
+    .end-call-btn:hover { background: #dc2626; transform: scale(1.1); }
+
+    /* Siren indicator */
+    .siren-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      background: rgba(239,68,68,0.08);
+      border: 1px solid rgba(239,68,68,0.2);
+      border-radius: var(--radius);
+      margin-bottom: 1rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .siren-icon { font-size: 1.2rem; animation: sirenSpin 0.5s linear infinite; }
+    @keyframes sirenSpin { 0%{filter:hue-rotate(0deg);} 100%{filter:hue-rotate(360deg);} }
+
+    @keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
+
+    /* Location card */
+    .location-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      background: rgba(59,130,246,0.08);
+      border: 1px solid rgba(59,130,246,0.2);
+      border-radius: 8px;
+      font-size: 0.82rem;
+      color: var(--accent-blue);
+      margin-bottom: 1rem;
+    }
+
+    /* Email sim panel */
+    .email-panel {
+      background: var(--bg-card2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+    .email-panel.show { display: block; }
+    .email-field { margin-bottom: 8px; font-size: 0.82rem; }
+    .email-field span { color: var(--text-muted); min-width: 60px; display: inline-block; }
+    .email-field strong { color: var(--text-primary); }
+    .email-body { background: var(--bg-card); border-radius: 8px; padding: 12px; margin-top: 8px; font-size: 0.8rem; color: var(--text-secondary); line-height: 1.7; }
+
+    /* Highlight text */
+    .highlight-box {
+      background: var(--bg-card2);
+      border-left: 3px solid var(--accent-red);
+      padding: 12px 16px;
+      border-radius: 0 var(--radius) var(--radius) 0;
+      margin-bottom: 1rem;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+    .highlight-box strong { color: var(--accent-red); }
+  </style>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <a href="index.html" class="navbar-brand">
+      <div class="brand-icon">🛡️</div>
+      Safe<span>Guard</span>
+    </a>
+    <ul class="navbar-links">
+      <li><a href="index.html" id="nav-home">🏠 Home</a></li>
+      <li><a href="sos.html" class="active nav-sos-btn" id="nav-sos">🚨 SOS</a></li>
+      <li><a href="map.html" id="nav-map">🗺️ Safety Map</a></li>
+      <li><a href="report.html" id="nav-report">📋 Report</a></li>
+      <li><a href="history.html" id="nav-history">📂 History</a></li>
+    </ul>
+  </nav>
+
+  <div class="page-wrapper">
+    <div class="sos-page">
+
+      <!-- ========================== -->
+      <!--   PHASE 1: SELECT LEVEL    -->
+      <!-- ========================== -->
+      <div id="phase-select">
+        <div style="margin-bottom:2rem;">
+          <h1 class="section-title text-red">🚨 Activate SOS Alert</h1>
+          <p class="section-subtitle">Select the emergency severity level to proceed. You will have 5 seconds to cancel.</p>
+        </div>
+
+        <div class="highlight-box">
+          <strong>⚠️ Important:</strong> Only use SOS in genuine emergencies. For real emergencies, always call <strong>112</strong> immediately.
+          These are simulated alerts for demonstration purposes.
+        </div>
+
+        <div class="level-grid">
+          <div class="level-card low" onclick="selectLevel('low')" id="card-low" role="button" tabindex="0" aria-label="Low emergency level">
+            <span class="level-icon">🟡</span>
+            <div class="level-name" style="color:var(--accent-yellow);">LOW</div>
+            <div class="level-desc">Minor incident, not life-threatening</div>
+            <ul class="level-features">
+              <li>Basic alert message</li>
+              <li>Location detection</li>
+              <li>Notify contact</li>
+            </ul>
+          </div>
+          <div class="level-card medium" onclick="selectLevel('medium')" id="card-medium" role="button" tabindex="0" aria-label="Medium emergency level">
+            <span class="level-icon">🟠</span>
+            <div class="level-name" style="color:var(--accent-orange);">MEDIUM</div>
+            <div class="level-desc">Serious situation, needs attention</div>
+            <ul class="level-features">
+              <li>Alert + Siren</li>
+              <li>Location sharing</li>
+              <li>Simulated call</li>
+            </ul>
+          </div>
+          <div class="level-card high" onclick="selectLevel('high')" id="card-high" role="button" tabindex="0" aria-label="High emergency level">
+            <span class="level-icon">🔴</span>
+            <div class="level-name" style="color:var(--accent-red);">HIGH</div>
+            <div class="level-desc">Life-threatening, activate all systems</div>
+            <ul class="level-features">
+              <li>All features active</li>
+              <li>Camera + Recording</li>
+              <li>Auto-dial simulation</li>
+            </ul>
+          </div>
+        </div>
+
+        <div style="margin-top:1.5rem; text-align:center;">
+          <button class="btn btn-danger btn-lg" id="activate-btn" onclick="startCountdown()" disabled style="opacity:0.5;cursor:not-allowed;padding:16px 60px;font-size:1.1rem;border-radius:50px;">
+            🚨 ACTIVATE SOS
+          </button>
+          <p style="font-size:0.8rem;color:var(--text-muted);margin-top:10px;">Select an emergency level first</p>
+        </div>
+      </div>
+
+      <!-- ========================== -->
+      <!--   PHASE 2: COUNTDOWN       -->
+      <!-- ========================== -->
+      <div id="phase-countdown">
+        <div style="margin-bottom:1rem;">
+          <h2 class="section-title text-red">⏳ Activating in...</h2>
+          <p class="section-subtitle" id="countdown-desc">Sending SOS alert. Press cancel to abort.</p>
+        </div>
+
+        <div class="countdown-circle-wrapper">
+          <svg class="countdown-svg" viewBox="0 0 200 200">
+            <circle class="countdown-track" cx="100" cy="100" r="88"/>
+            <circle class="countdown-progress" id="countdown-ring" cx="100" cy="100" r="88"/>
+          </svg>
+          <div class="countdown-num" id="countdown-num">5</div>
+          <div class="countdown-label">SECONDS REMAINING</div>
+        </div>
+
+        <div style="text-align:center; margin-bottom:1.5rem;">
+          <div id="countdown-status" style="font-size:0.9rem;color:var(--text-secondary);margin-bottom:1rem;">
+            Locating your position...
+          </div>
+          <button class="cancel-btn" onclick="cancelSOS()" id="cancel-btn">✕ CANCEL SOS</button>
+        </div>
+      </div>
+
+      <!-- ========================== -->
+      <!--   PHASE 3: ACTIVE SOS      -->
+      <!-- ========================== -->
+      <div id="phase-active">
+
+        <div id="emergency-screen" class="emergency-screen">
+
+          <div class="emergency-header">
+            <div>
+              <h2 class="section-title" id="active-title">🚨 SOS ACTIVE</h2>
+              <p id="active-subtitle" style="font-size:0.85rem;color:var(--text-secondary);">Emergency protocol engaged</p>
+            </div>
+            <div class="emergency-badge" id="level-badge">
+              <div class="blink"></div>
+              <span id="badge-text">HIGH</span>
+            </div>
+          </div>
+
+          <!-- Siren indicator -->
+          <div class="siren-bar" id="siren-bar" style="display:none;">
+            <span class="siren-icon">🚨</span>
+            <div>
+              <div style="color:var(--accent-red);font-weight:700;">SIREN ACTIVE</div>
+              <div style="font-size:0.75rem;color:var(--text-secondary);">Audio alert broadcasting</div>
+            </div>
+            <button onclick="toggleSiren()" id="siren-toggle-btn" style="margin-left:auto;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:var(--accent-red);padding:6px 14px;border-radius:8px;cursor:pointer;font-size:0.8rem;font-weight:600;">
+              Mute
+            </button>
+          </div>
+
+          <!-- Location info -->
+          <div class="location-info" id="location-info">
+            <span>📍</span>
+            <span id="location-text">Detecting location...</span>
+          </div>
+
+          <!-- Send alert banner -->
+          <div class="emergency-banner mb-2" id="alert-sent-banner" style="display:none;">
+            <span style="font-size:1.2rem;">✅</span>
+            <div>
+              <div style="font-weight:700;color:var(--accent-green);">SOS Sent to Registered Contact</div>
+              <div style="font-size:0.8rem;color:var(--text-secondary);" id="alert-msg-text">Alert with location has been dispatched.</div>
+            </div>
+          </div>
+
+          <!-- Camera Section (HIGH only) -->
+          <div id="camera-section" class="mb-2" style="display:none;">
+            <div class="rec-badge"><div class="rec-dot"></div> REC</div>
+            <video id="camera-video" autoplay muted playsinline></video>
+            <div style="font-size:0.75rem;color:var(--text-muted);margin-top:8px;">📷 Camera recording in progress (demo)</div>
+          </div>
+
+          <!-- Main active grid -->
+          <div class="active-grid">
+            <!-- Map -->
+            <div>
+              <div style="font-weight:700;font-size:0.85rem;margin-bottom:8px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;">📍 Your Location</div>
+              <div id="map-container">
+                <div class="map-placeholder" id="map-placeholder">
+                  <div class="map-icon">🗺️</div>
+                  <div style="font-size:0.85rem;">Detecting your position...</div>
+                </div>
+                <div id="map" style="display:none;"></div>
+              </div>
+            </div>
+
+            <!-- Alert Log -->
+            <div>
+              <div style="font-weight:700;font-size:0.85rem;margin-bottom:8px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;">📋 Activity Log</div>
+              <div class="alert-log" id="alert-log"></div>
+            </div>
+          </div>
+
+          <!-- Email Simulation -->
+          <div id="email-sim-section" style="display:none;margin-bottom:1rem;">
+            <div class="email-panel show" id="email-panel">
+              <div style="font-size:0.8rem;font-weight:700;color:var(--accent-blue);margin-bottom:8px;">📧 Simulated Email Alert</div>
+              <div class="email-field"><span>From:</span> <strong>alerts@safeguard.app</strong></div>
+              <div class="email-field"><span>To:</span> <strong id="email-to">emergency.contact@example.com</strong></div>
+              <div class="email-field"><span>Subject:</span> <strong id="email-subject">🚨 SOS ALERT — SafeGuard Emergency Notification</strong></div>
+              <div class="email-body" id="email-body">Loading alert message...</div>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="action-buttons">
+            <a href="tel:112" class="action-btn call" id="call-112-btn">📞 Call 112</a>
+            <a href="tel:100" class="action-btn call" id="call-100-btn">🚔 Call Police</a>
+            <a href="tel:102" class="action-btn call" id="call-102-btn">🚑 Call Ambulance</a>
+            <button class="action-btn email" id="sim-call-btn" onclick="simulateCall()">📱 Simulate Contact Call</button>
+            <button class="action-btn email" id="sim-email-btn" onclick="toggleEmailSim()">📧 View Email Alert</button>
+          </div>
+
+          <!-- STOP button -->
+          <button class="stop-btn" id="stop-btn" onclick="stopSOS()">
+            ■ STOP EMERGENCY
+          </button>
+
+        </div>
+      </div>
+
+    </div><!-- end sos-page -->
+  </div><!-- end page-wrapper -->
+
+  <!-- CALL SIMULATION MODAL -->
+  <div class="call-modal" id="call-modal">
+    <div class="call-ui">
+      <div class="call-avatar">👤</div>
+      <div class="call-name" id="call-contact-name">Emergency Contact</div>
+      <div class="call-status" id="call-status-text">Calling...</div>
+      <div class="call-waves">
+        <div class="call-wave"></div>
+        <div class="call-wave"></div>
+        <div class="call-wave"></div>
+        <div class="call-wave"></div>
+        <div class="call-wave"></div>
+      </div>
+      <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:1.5rem;" id="call-duration">00:00</div>
+      <button class="end-call-btn" onclick="endCall()">📵</button>
+      <div style="font-size:0.72rem;color:var(--text-muted);margin-top:10px;">Tap to end call</div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <script src="js/main.js"></script>
+  <script>
+    /* ============================================================
+       SOS PAGE LOGIC
+    ============================================================ */
+
+    let selectedLevel = null;
+    let countdownTimer = null;
+    let countdownSec = 5;
+    let sirenAudio = null;
+    let sirenActive = false;
+    let cameraStream = null;
+    let callTimer = null;
+    let callSeconds = 0;
+    let userLat = null;
+    let userLng = null;
+    let leafletMap = null;
+
+    const CIRCUMFERENCE = 2 * Math.PI * 88; // ~553
+
+    // --- Level Selection ---
+    function selectLevel(level) {
+      selectedLevel = level;
+      document.querySelectorAll('.level-card').forEach(c => c.classList.remove('selected'));
+      document.getElementById('card-' + level).classList.add('selected');
+      const btn = document.getElementById('activate-btn');
+      btn.disabled = false;
+      btn.style.opacity = '1';
+      btn.style.cursor = 'pointer';
+      btn.previousElementSibling.style.display = 'none';
+    }
+
+    // --- Start Countdown ---
+    function startCountdown() {
+      if (!selectedLevel) return;
+      document.getElementById('phase-select').style.display = 'none';
+      const ph = document.getElementById('phase-countdown');
+      ph.style.display = 'block';
+
+      const ring = document.getElementById('countdown-ring');
+      const colors = { low: '#eab308', medium: '#f97316', high: '#ef4444' };
+      ring.style.stroke = colors[selectedLevel];
+
+      countdownSec = 5;
+      updateCountdown();
+      getLocation();
+
+      countdownTimer = setInterval(() => {
+        countdownSec--;
+        updateCountdown();
+        if (countdownSec <= 0) {
+          clearInterval(countdownTimer);
+          activateSOS();
+        }
+      }, 1000);
+    }
+
+    function updateCountdown() {
+      document.getElementById('countdown-num').textContent = countdownSec;
+      const ring = document.getElementById('countdown-ring');
+      const offset = CIRCUMFERENCE * (1 - countdownSec / 5);
+      ring.style.strokeDashoffset = -offset;
+
+      const msgs = [
+        'Sending SOS alert. Press cancel to abort.',
+        'Getting your GPS coordinates...',
+        'Notifying emergency contacts...',
+        'Preparing emergency message...',
+        'Almost done...'
+      ];
+      if (document.getElementById('countdown-desc'))
+        document.getElementById('countdown-desc').textContent = msgs[Math.max(0, 5 - countdownSec - 1)] || msgs[0];
+    }
+
+    function cancelSOS() {
+      clearInterval(countdownTimer);
+      selectedLevel = null;
+      document.getElementById('phase-countdown').style.display = 'none';
+      document.getElementById('phase-select').style.display = 'block';
+      document.querySelectorAll('.level-card').forEach(c => c.classList.remove('selected'));
+      const btn = document.getElementById('activate-btn');
+      btn.disabled = true;
+      btn.style.opacity = '0.5';
+      btn.style.cursor = 'not-allowed';
+      showToast('✅', 'SOS Cancelled', 'Emergency alert was aborted.', 'green');
+    }
+
+    // --- Activate SOS ---
+    function activateSOS() {
+      document.getElementById('phase-countdown').style.display = 'none';
+      const ph = document.getElementById('phase-active');
+      ph.style.display = 'block';
+
+      const screen = document.getElementById('emergency-screen');
+      const badge = document.getElementById('level-badge');
+      screen.className = 'emergency-screen ' + selectedLevel;
+      badge.className = 'emergency-badge ' + selectedLevel;
+
+      const levelTitles = { low: '🟡 LOW EMERGENCY ACTIVE', medium: '🟠 MEDIUM EMERGENCY ACTIVE', high: '🔴 HIGH EMERGENCY ACTIVE' };
+      const levelSubs = {
+        low: 'Basic alert sent to registered contact.',
+        medium: 'Alert + Siren + Location sent to contact.',
+        high: 'All systems activated — Camera + Siren + Alert.'
+      };
+      document.getElementById('active-title').textContent = levelTitles[selectedLevel];
+      document.getElementById('active-subtitle').textContent = levelSubs[selectedLevel];
+      document.getElementById('badge-text').textContent = selectedLevel.toUpperCase();
+
+      // Log
+      const log = document.getElementById('alert-log');
+      log.innerHTML = '';
+
+      addLog('🚨', 'SOS Activated', `Level: <strong>${selectedLevel.toUpperCase()}</strong>`);
+      setTimeout(() => addLog('📍', 'Location', userLat ? `Lat: ${userLat.toFixed(4)}, Lng: ${userLng.toFixed(4)}` : 'Attempting GPS fix...'), 400);
+
+      // Level-specific activations
+      if (selectedLevel === 'low') {
+        activateLow();
+      } else if (selectedLevel === 'medium') {
+        activateMedium();
+      } else {
+        activateHigh();
+      }
+
+      loadLeafletMap();
+      saveSOSToHistory();
+    }
+
+    function activateLow() {
+      setTimeout(() => addLog('📱', 'Alert Sent', '<strong>SMS alert</strong> dispatched to registered contact'), 800);
+      setTimeout(() => {
+        document.getElementById('alert-sent-banner').style.display = 'flex';
+        document.getElementById('alert-msg-text').textContent = 'Basic SOS alert sent. Location included.';
+        showToast('🟡', 'LOW SOS Sent', 'Emergency alert sent to contact.', 'yellow');
+      }, 1000);
+    }
+
+    function activateMedium() {
+      // Siren
+      setTimeout(() => {
+        document.getElementById('siren-bar').style.display = 'flex';
+        playSiren();
+        addLog('🔊', 'Siren', 'Audio siren activated');
+      }, 500);
+      setTimeout(() => {
+        document.getElementById('alert-sent-banner').style.display = 'flex';
+        document.getElementById('alert-msg-text').textContent = 'SOS sent to registered contact with real-time location.';
+        addLog('📱', 'Alert', '<strong>SOS + Location</strong> sent via SMS');
+        addLog('📞', 'Calling', 'Attempting to call emergency contact...');
+        showToast('🟠', 'MEDIUM SOS Sent', 'Alert + Siren + Location dispatched.', 'orange');
+      }, 1200);
+      setTimeout(() => simulateCall(), 2500);
+    }
+
+    function activateHigh() {
+      // Siren immediately
+      document.getElementById('siren-bar').style.display = 'flex';
+      playSiren();
+      addLog('🔊', 'Siren', 'High-alert audio siren engaged');
+
+      setTimeout(() => {
+        document.getElementById('alert-sent-banner').style.display = 'flex';
+        document.getElementById('alert-msg-text').textContent = 'HIGH SOS with live location sent to all contacts.';
+        addLog('📱', 'Alert', '<strong>HIGH SOS + Location</strong> sent urgently');
+        showToast('🔴', 'HIGH SOS ACTIVE', 'All systems engaged. Camera starting...', 'red');
+      }, 600);
+
+      // Camera
+      setTimeout(() => {
+        document.getElementById('camera-section').style.display = 'block';
+        startCamera();
+        addLog('📷', 'Camera', 'Evidence recording started');
+      }, 1000);
+
+      // Email sim
+      setTimeout(() => {
+        document.getElementById('email-sim-section').style.display = 'block';
+        generateEmailAlert();
+        addLog('📧', 'Email', '<strong>Email alert</strong> sent to emergency contacts');
+      }, 1500);
+
+      // Auto call
+      setTimeout(() => {
+        addLog('📞', 'Auto Call', 'Calling emergency contact...');
+        simulateCall();
+      }, 2200);
+    }
+
+    // --- Location ---
+    function getLocation() {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(pos => {
+        userLat = pos.coords.latitude;
+        userLng = pos.coords.longitude;
+        document.getElementById('location-text').textContent =
+          `Lat: ${userLat.toFixed(5)}, Lng: ${userLng.toFixed(5)} • Accuracy: ~${Math.round(pos.coords.accuracy)}m`;
+        if (leafletMap) updateMapLocation();
+      }, () => {
+        document.getElementById('location-text').textContent = 'GPS denied — using simulated location (Delhi, India)';
+        userLat = 28.6139; userLng = 77.2090;
+        if (leafletMap) updateMapLocation();
+      });
+    }
+
+    // --- Leaflet Map ---
+    function loadLeafletMap() {
+      getLocation();
+      // Inject Leaflet CSS + JS dynamically
+      if (!document.getElementById('leaflet-css')) {
+        const css = document.createElement('link');
+        css.id = 'leaflet-css';
+        css.rel = 'stylesheet';
+        css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+        document.head.appendChild(css);
+      }
+      if (!window.L) {
+        const script = document.createElement('script');
+        script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+        script.onload = () => { setTimeout(initMap, 300); };
+        document.head.appendChild(script);
+      } else {
+        setTimeout(initMap, 300);
+      }
+    }
+
+    function initMap() {
+      const lat = userLat || 28.6139;
+      const lng = userLng || 77.2090;
+      document.getElementById('map-placeholder').style.display = 'none';
+      document.getElementById('map').style.display = 'block';
+      if (leafletMap) { leafletMap.remove(); leafletMap = null; }
+      leafletMap = L.map('map', { zoomControl: false }).setView([lat, lng], 15);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+      }).addTo(leafletMap);
+      const marker = L.circleMarker([lat, lng], {
+        radius: 10, fillColor: '#ef4444', color: '#fff', weight: 2, fillOpacity: 0.9
+      }).addTo(leafletMap).bindPopup('📍 Your SOS Location').openPopup();
+      L.circle([lat, lng], { color: '#ef4444', fillColor: '#ef4444', fillOpacity: 0.1, radius: 200 }).addTo(leafletMap);
+    }
+
+    function updateMapLocation() {
+      document.getElementById('location-text').textContent =
+        `Lat: ${userLat.toFixed(5)}, Lng: ${userLng.toFixed(5)}`;
+      if (leafletMap) {
+        leafletMap.setView([userLat, userLng], 15);
+      }
+    }
+
+    // --- Siren ---
+    function playSiren() {
+      if (sirenActive) return;
+      sirenActive = true;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        let on = true;
+        function beep() {
+          if (!sirenActive) return;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(on ? 880 : 660, ctx.currentTime);
+          osc.frequency.linearRampToValueAtTime(on ? 660 : 880, ctx.currentTime + 0.5);
+          gain.gain.setValueAtTime(0.3, ctx.currentTime);
+          gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.45);
+          osc.start(ctx.currentTime);
+          osc.stop(ctx.currentTime + 0.5);
+          on = !on;
+          sirenAudio = setTimeout(beep, 550);
+        }
+        beep();
+      } catch(e) { console.warn('Siren audio error:', e); }
+    }
+
+    function stopSiren() {
+      sirenActive = false;
+      if (sirenAudio) clearTimeout(sirenAudio);
+    }
+
+    function toggleSiren() {
+      if (sirenActive) {
+        stopSiren();
+        document.getElementById('siren-toggle-btn').textContent = 'Unmute';
+        document.getElementById('siren-toggle-btn').style.color = 'var(--accent-green)';
+      } else {
+        playSiren();
+        document.getElementById('siren-toggle-btn').textContent = 'Mute';
+        document.getElementById('siren-toggle-btn').style.color = 'var(--accent-red)';
+      }
+    }
+
+    // --- Camera ---
+    function startCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        document.getElementById('camera-section').innerHTML =
+          '<div style="padding:1rem;text-align:center;color:var(--text-muted);font-size:0.85rem;">📷 Camera not supported in this browser.</div>';
+        return;
+      }
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false })
+        .then(stream => {
+          cameraStream = stream;
+          const video = document.getElementById('camera-video');
+          video.srcObject = stream;
+          showToast('📷', 'Camera Active', 'Evidence recording started.', 'orange');
+        })
+        .catch(() => {
+          const camSec = document.getElementById('camera-section');
+          camSec.querySelector && (camSec.style.background = 'rgba(239,68,68,0.05)');
+          document.getElementById('camera-video').style.display = 'none';
+          const note = document.createElement('p');
+          note.style.cssText = 'font-size:0.82rem;color:var(--text-muted);padding:1rem;text-align:center;';
+          note.textContent = '📷 Camera permission denied. In a real app, this would capture evidence.';
+          camSec.appendChild(note);
+        });
+    }
+
+    function stopCamera() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+      }
+    }
+
+    // --- Log ---
+    function addLog(icon, title, detail) {
+      const log = document.getElementById('alert-log');
+      const now = new Date();
+      const time = now.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit', second:'2-digit', hour12: false });
+      const entry = document.createElement('div');
+      entry.className = 'log-entry';
+      entry.innerHTML = `
+        <span class="log-time">${time}</span>
+        <span class="log-icon">${icon}</span>
+        <div class="log-text"><strong>${title}:</strong> ${detail}</div>
+      `;
+      log.appendChild(entry);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    // --- Simulated Call ---
+    function simulateCall() {
+      const modal = document.getElementById('call-modal');
+      const names = { low: 'Registered Contact', medium: 'Emergency Contact', high: 'Emergency Services' };
+      document.getElementById('call-contact-name').textContent = names[selectedLevel] || 'Emergency Contact';
+      document.getElementById('call-status-text').textContent = 'Calling...';
+      document.getElementById('call-duration').textContent = '00:00';
+      callSeconds = 0;
+      modal.classList.add('active');
+      setTimeout(() => {
+        document.getElementById('call-status-text').textContent = 'Connected';
+        callTimer = setInterval(() => {
+          callSeconds++;
+          const m = String(Math.floor(callSeconds / 60)).padStart(2, '0');
+          const s = String(callSeconds % 60).padStart(2, '0');
+          document.getElementById('call-duration').textContent = m + ':' + s;
+        }, 1000);
+      }, 2000);
+    }
+
+    function endCall() {
+      document.getElementById('call-modal').classList.remove('active');
+      clearInterval(callTimer);
+      addLog('📞', 'Call Ended', `Duration: ${document.getElementById('call-duration').textContent}`);
+      showToast('📞', 'Call Ended', 'Emergency call simulation completed.', 'blue');
+    }
+
+    // --- Email Simulation ---
+    function toggleEmailSim() {
+      const section = document.getElementById('email-sim-section');
+      if (section.style.display === 'none') {
+        section.style.display = 'block';
+        generateEmailAlert();
+        showToast('📧', 'Email Simulated', 'Alert email displayed below.', 'blue');
+      } else {
+        section.style.display = 'none';
+      }
+    }
+
+    function generateEmailAlert() {
+      const lat = userLat || 28.6139;
+      const lng = userLng || 77.2090;
+      const time = new Date().toLocaleString('en-IN');
+      const mapLink = `https://www.google.com/maps?q=${lat},${lng}`;
+      const msgMap = {
+        low: 'I need minor assistance at my location.',
+        medium: 'I am in a serious situation and need immediate help.',
+        high: 'URGENT: I am in a life-threatening situation. Please send help immediately.'
+      };
+      document.getElementById('email-body').innerHTML = `
+        <strong>🚨 EMERGENCY ALERT — SafeGuard Platform</strong><br/><br/>
+        Level: <strong>${selectedLevel ? selectedLevel.toUpperCase() : 'HIGH'}</strong><br/>
+        Time: ${time}<br/>
+        Location: Lat ${lat.toFixed(5)}, Lng ${lng.toFixed(5)}<br/>
+        Map: <a href="${mapLink}" style="color:var(--accent-blue);">${mapLink}</a><br/><br/>
+        Message: ${msgMap[selectedLevel]}<br/><br/>
+        <em>This message was automatically sent by SafeGuard Safety Platform.</em><br/>
+        <span style="color:var(--accent-red);">⚠️ SIMULATED — Real alerts require backend integration.</span>
+      `;
+    }
+
+    // --- Stop SOS ---
+    function stopSOS() {
+      stopSiren();
+      stopCamera();
+      clearInterval(callTimer);
+      document.getElementById('call-modal').classList.remove('active');
+
+      showToast('✅', 'SOS Deactivated', 'Emergency protocol stopped.', 'green');
+      addLog('✅', 'Stopped', 'SOS emergency deactivated by user');
+
+      // Reset after delay
+      setTimeout(() => {
+        document.getElementById('phase-active').style.display = 'none';
+        document.getElementById('phase-select').style.display = 'block';
+        selectedLevel = null;
+        sirenActive = false;
+        document.querySelectorAll('.level-card').forEach(c => c.classList.remove('selected'));
+        const btn = document.getElementById('activate-btn');
+        btn.disabled = true;
+        btn.style.opacity = '0.5';
+        btn.style.cursor = 'not-allowed';
+        document.getElementById('siren-bar').style.display = 'none';
+        document.getElementById('camera-section').style.display = 'none';
+        document.getElementById('alert-sent-banner').style.display = 'none';
+        document.getElementById('email-sim-section').style.display = 'none';
+      }, 1500);
+    }
+
+    // --- Save SOS to History ---
+    function saveSOSToHistory() {
+      const history = JSON.parse(localStorage.getItem('sg_history') || '[]');
+      const lat = userLat || 28.6139;
+      const lng = userLng || 77.2090;
+      history.unshift({
+        id: 'SOS-' + Date.now(),
+        type: 'SOS',
+        level: selectedLevel,
+        date: new Date().toLocaleString('en-IN'),
+        location: `Lat: ${lat.toFixed(4)}, Lng: ${lng.toFixed(4)}`,
+        status: 'Pending',
+        desc: `${selectedLevel.toUpperCase()} emergency alert activated.`
+      });
+      localStorage.setItem('sg_history', JSON.stringify(history));
+    }
+
+    // Keyboard accessibility
+    document.querySelectorAll('.level-card').forEach(card => {
+      card.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') card.click();
+      });
+    });
+  </script>
+</body>
+</html>
